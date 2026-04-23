@@ -138,3 +138,4 @@ cp ~/Documents/Claude/Projects/Inversiones/portfolio.db ~/Desktop/portfolio_back
 - Los datos provienen de Financial Modeling Prep. No son asesoramiento financiero.
 - Las llamadas se cachean 5 minutos para no malgastar tu cuota diaria.
 - Para tickers fuera de EE.UU. usa el sufijo de mercado (ej: `BMW.DE`, `SAN.MC`, `VOD.L`).
+# Inversiones
