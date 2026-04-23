@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Transacciones{% endblock %}
+
+{% block content %}
+<h1>Transacciones</h1>
+
+<section>
+  <h2>Nueva transacción</h2>
+  <form method="POST" action="{{ url_for('api_add_transaction') }}" class="form form-row">
+    <label>Ticker <input name="ticker" placeholder="AAPL" required></label>
+    <label>Acción
+      <select name="action">
+        <option value="BUY">Compra</option>
+        <option value="SELL">Venta</option>
+      </select>
+    </label>
+    <label>Cantidad <input type="number" step="0.0001" name="quantity" required></label>
+    <label>Precio unitario <input type="number" step="0.01" name="price" required></label>
+    <label>Comisiones <input type="number" step="0.01" name="fees" value="0"></label>
+    <label>Fecha <input type="datetime-local" name="date"></label>
+    <label>Notas <input name="notes" placeholder="opcional"></label>
+    <button type="submit">Registrar</button>
+  </form>
+</section>
+
+<section>
+  <h2>Historial</h2>
+  {% if transactions %}
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>Fecha</th><th>Ticker</th><th>Acción</th><th>Cantidad</th>
+        <th>Precio</th><th>Comisión</th><th>Total</th><th>Notas</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in transactions %}
+      <tr>
+        <td>{{ t.date.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td><strong>{{ t.ticker }}</strong></td>
+        <td class="{{ 'pos' if t.action == 'BUY' else 'neg' }}">{{ t.action }}</td>
+        <td>{{ "%.4f"|format(t.quantity) }}</td>
+        <td>${{ "%.2f"|format(t.price) }}</td>
+        <td>${{ "%.2f"|format(t.fees or 0) }}</td>
+        <td>${{ "%.2f"|format(t.quantity * t.price + (t.fees or 0)) }}</td>
+        <td class="muted">{{ t.notes or '' }}</td>
+        <td><button class="btn-danger" data-delete-tx="{{ t.id }}">Borrar</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Aún no has registrado transacciones.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Watchlist{% endblock %}
+
+{% block content %}
+<h1>Watchlist</h1>
+<p class="muted">Empresas que quieres monitorizar. Añádelas aquí y analízalas rápidamente desde la pestaña Analizar.</p>
+
+<section>
+  <form method="POST" action="{{ url_for('api_add_watchlist') }}" class="form form-row">
+    <label>Ticker <input name="ticker" placeholder="AAPL" required></label>
+    <label>Notas <input name="notes" placeholder="Por qué la sigues..."></label>
+    <button type="submit">Añadir</button>
+  </form>
+</section>
+
+<section>
+  {% if items %}
+  <table class="tbl">
+    <thead>
+      <tr><th>Ticker</th><th>Añadida</th><th>Notas</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+      {% for w in items %}
+      <tr>
+        <td><strong>{{ w.ticker }}</strong></td>
+        <td>{{ w.added_on.strftime('%Y-%m-%d') }}</td>
+        <td class="muted">{{ w.notes }}</td>
+        <td>
+          <a href="{{ url_for('analyzer_page') }}?ticker={{ w.ticker }}">Analizar</a>
+          <button class="btn-danger" data-delete-watch="{{ w.id }}">Borrar</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Tu watchlist está vacía.</p>
+  {% endif %}
+</section>
+
+{% if items %}
+<section>
+  <h2>Evaluar toda la watchlist</h2>
+  <div class="screener-controls">
+    <select id="watchlist-strategy">
+      {% for s in strategies %}
+        <option value="{{ s.key }}">{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    <button id="watchlist-evaluate">Evaluar todas</button>
+  </div>
+  <div id="watchlist-results"></div>
+</section>
+<script>
+window.__WATCHLIST_TICKERS__ = {{ items|map(attribute='ticker')|list|tojson }};
+</script>
+{% endif %}
+{% endblock %}

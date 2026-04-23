@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Analizar empresa{% endblock %}
+
+{% block content %}
+<h1>Analizar empresa</h1>
+<p class="muted">Introduce un ticker (ej: AAPL, MSFT, KO, JNJ, BRK-B) y elige una estrategia.</p>
+
+{% if not api_key_configured %}
+<div class="flash flash-error">
+  <strong>Falta la API key de Financial Modeling Prep.</strong>
+  Sin ella no se pueden obtener datos. Regístrate gratis en
+  <a href="https://site.financialmodelingprep.com/developer/docs" target="_blank">site.financialmodelingprep.com</a>
+  y pega tu key en el archivo <code>config.py</code> (cámbiala por la cadena <code>TU_API_KEY_AQUI</code>).
+</div>
+{% endif %}
+
+<section class="analyzer-controls">
+  <input id="ticker-input" placeholder="Ticker (AAPL)" value="{{ request.args.get('ticker','') }}">
+  <select id="strategy-select">
+    <option value="all">Todas las estrategias</option>
+    {% for s in strategies %}
+      <option value="{{ s.key }}">{{ s.name }}</option>
+    {% endfor %}
+  </select>
+  <button id="analyze-btn">Analizar</button>
+  <button id="add-watch-btn" class="btn-secondary">Añadir a Watchlist</button>
+</section>
+
+<section>
+  <h2>Screener múltiple</h2>
+  <p class="muted">Analiza varios tickers a la vez contra una estrategia. Separa por comas o espacios.</p>
+  <div class="screener-controls">
+    <input id="screener-tickers" placeholder="AAPL, MSFT, GOOGL, AMZN, NVDA" style="flex:1">
+    <select id="screener-strategy">
+      {% for s in strategies %}
+        <option value="{{ s.key }}">{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    <button id="screener-btn">Evaluar</button>
+  </div>
+  <div id="screener-results"></div>
+</section>
+
+<div id="analysis-result"></div>
+
+<script>
+window.__STRATEGIES__ = {{ strategies|tojson }};
+</script>
+{% endblock %}

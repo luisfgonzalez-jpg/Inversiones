@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Mi Portafolio{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1em;">
+  <h1 style="margin:0;">Mi Portafolio</h1>
+  <button id="refreshBtn" type="button" style="padding:.5em 1em; cursor:pointer;">
+    🔄 Refrescar precios
+  </button>
+</div>
+
+{% if portfolio.price_errors %}
+  <div class="card" style="background:#fff3cd; border:1px solid #ffc107; padding:.8em; margin-bottom:1em;">
+    <strong>Precios no disponibles para:</strong>
+    {% for tk, err in portfolio.price_errors.items() %}
+      {% if tk != "_global" %}<code>{{ tk }}</code>{% endif %}
+    {% endfor %}
+    <br><small class="muted">Prueba el botón "Refrescar precios" o abre <code>/api/portfolio/debug</code> para ver el detalle.</small>
+  </div>
+{% endif %}
+
+<section class="cards">
+  <div class="card">
+    <div class="card-label">Valor actual</div>
+    <div class="card-value">${{ "%.2f"|format(portfolio.total_value) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Coste total</div>
+    <div class="card-value">${{ "%.2f"|format(portfolio.total_cost) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">P&amp;L no realizado</div>
+    <div class="card-value {{ 'pos' if portfolio.total_unrealized >= 0 else 'neg' }}">
+      ${{ "%.2f"|format(portfolio.total_unrealized) }}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">P&amp;L realizado</div>
+    <div class="card-value {{ 'pos' if portfolio.total_realized >= 0 else 'neg' }}">
+      ${{ "%.2f"|format(portfolio.total_realized) }}
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Posiciones abiertas</h2>
+  {% if portfolio.positions %}
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>Ticker</th>
+        <th>Cantidad</th>
+        <th>Coste medio</th>
+        <th>Precio actual</th>
+        <th>Valor mercado</th>
+        <th>P&amp;L</th>
+        <th>%</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in portfolio.positions %}
+      <tr>
+        <td><a href="{{ url_for('analyzer_page') }}?ticker={{ p.ticker }}"><strong>{{ p.ticker }}</strong></a></td>
+        <td>{{ "%.4f"|format(p.quantity) }}</td>
+        <td>${{ "%.2f"|format(p.avg_cost) }}</td>
+        <td>{% if p.current_price %}${{ "%.2f"|format(p.current_price) }}{% else %}—{% endif %}</td>
+        <td>{% if p.market_value %}${{ "%.2f"|format(p.market_value) }}{% else %}—{% endif %}</td>
+        <td class="{{ 'pos' if (p.unrealized_pnl or 0) >= 0 else 'neg' }}">
+          {% if p.unrealized_pnl is not none %}${{ "%.2f"|format(p.unrealized_pnl) }}{% else %}—{% endif %}
+        </td>
+        <td class="{{ 'pos' if (p.unrealized_pct or 0) >= 0 else 'neg' }}">
+          {% if p.unrealized_pct is not none %}{{ "%.2f"|format(p.unrealized_pct) }}%{% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No tienes posiciones abiertas. Ve a <a href="{{ url_for('transactions_page') }}">Transacciones</a> para registrar tu primera compra.</p>
+  {% endif %}
+</section>
+
+<section class="grid-2">
+  <div>
+    <h2>Distribución del portafolio</h2>
+    <canvas id="pieChart" height="280"></canvas>
+  </div>
+  <div>
+    <h2>Registrar transacción rápida</h2>
+    <form method="POST" action="{{ url_for('api_add_transaction') }}" class="form">
+      <label>Ticker <input name="ticker" placeholder="AAPL" required></label>
+      <label>Acción
+        <select name="action">
+          <option value="BUY">Compra</option>
+          <option value="SELL">Venta</option>
+        </select>
+      </label>
+      <label>Cantidad <input type="number" step="0.0001" name="quantity" required></label>
+      <label>Precio unitario <input type="number" step="0.01" name="price" required></label>
+      <label>Comisiones <input type="number" step="0.01" name="fees" value="0"></label>
+      <label>Fecha <input type="datetime-local" name="date"></label>
+      <button type="submit">Registrar</button>
+    </form>
+  </div>
+</section>
+
+<script>
+document.getElementById('refreshBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Refrescando…';
+  try {
+    const r = await fetch('/api/portfolio/refresh', {method: 'POST'});
+    if (r.ok) location.reload();
+    else alert('Error al refrescar');
+  } catch (e) {
+    alert('Error: ' + e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 Refrescar precios';
+  }
+});
+
+const positions = {{ portfolio.positions|tojson }};
+if (positions.length > 0) {
+  const ctx = document.getElementById('pieChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: positions.map(p => p.ticker),
+      datasets: [{
+        data: positions.map(p => p.market_value || 0),
+        backgroundColor: ['#2563eb','#16a34a','#dc2626','#f59e0b','#7c3aed','#0891b2','#be185d','#059669','#d97706','#4f46e5']
+      }]
+    },
+    options: { plugins: { legend: { position: 'right' } } }
+  });
+}
+</script>
+{% endblock %}
